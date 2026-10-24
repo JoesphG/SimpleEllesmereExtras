@@ -11,7 +11,7 @@
 --
 --  WHY THIS STILL EXISTS ALONGSIDE EUI 9.1.4
 --
---  9.1.4 ships a hover of its own (EllesmereUIChat.lua, OnHyperlinkEnter), so
+--  9.1.4 ships a hover of its own (EUI_Chat_Links.lua, OnHyperlinkEnter), so
 --  this file was retired on 2026-09-02 and brought straight back: the vendor's
 --  is OFF by default -- CHAT_DEFAULTS carries hideTooltipOnHover = true and
 --  nothing overrides it -- so retiring this removed the feature outright
