@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.5
+
+- Optional: the leader crown on raid and party frames takes the role icon's spot when a frame has no role icon.
+- Interface 120107.
+
 ## 1.2.4
 
 - Text already in the EllesmereUI font is no longer re-fonted on every list refresh.
