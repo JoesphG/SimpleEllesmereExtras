@@ -54,7 +54,7 @@ ns.PACKS = {
         key = "localstock",
         db = "packStock",
         label = "Stock Blizzard windows",
-        desc = "Skin the small windows EllesmereUI has no pack for: tabard, raid info, macros and the rest.",
+        desc = "Skin the small windows EllesmereUI has no skin for. Each has its own switch below.",
     },
     {
         key = "localgroupfinder",
@@ -97,6 +97,33 @@ function ns.PackEnabled(key)
     end
     local field = byKey[key:match("^[^:]+")]
     return not field or ns.DB()[field] ~= false
+end
+
+-- The windows the stock pack skins, each on its own switch so one can be handed
+-- to an EllesmereUI skin for it without the rest. Load-on-demand addon names
+-- from Blizzard's UI source; no addon means the frame exists at login.
+ns.STOCK_WINDOWS = {
+    { frame = "BarberShopFrame", addon = "Blizzard_BarbershopUI", label = "Barbershop" },
+    { frame = "StableFrame", addon = "Blizzard_StableUI", label = "Stable" },
+    { frame = "GuildControlUI", addon = "Blizzard_GuildControlUI", label = "Guild control" },
+    { frame = "TimeManagerFrame", addon = "Blizzard_TimeManager", label = "Clock" },
+    { frame = "BattlefieldMapFrame", addon = "Blizzard_BattlefieldMap", label = "Zone map" },
+    { frame = "TabardFrame", label = "Tabard designer" },
+    { frame = "PetitionFrame", label = "Guild charter" },
+    { frame = "GuildRegistrarFrame", label = "Guild registrar" },
+    { frame = "HelpFrame", label = "Help" },
+}
+
+-- Defaults to on: stockOff holds only the windows switched off.
+function ns.StockWindowEnabled(frame)
+    local off = ns.DB().stockOff
+    return not (off and off[frame])
+end
+
+function ns.SetStockWindowEnabled(frame, on)
+    local db = ns.DB()
+    db.stockOff = db.stockOff or {}
+    db.stockOff[frame] = (not on) or nil
 end
 
 -- The two features that shipped with no switch at all. Both default on.

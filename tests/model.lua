@@ -96,6 +96,24 @@ for _, pack in ipairs(ns.PACKS) do
     check("pack row: " .. pack.label, row ~= nil and row.kind == "check")
 end
 
+-- One switch per stock window, on by default, greyed with a reason while the
+-- stock pack itself is off.
+for _, window in ipairs(ns.STOCK_WINDOWS) do
+    local row = Find(window.label)
+    check("stock window row: " .. window.label, row ~= nil and row.kind == "check")
+end
+local tabardRow = Find("Tabard designer")
+check("a stock window defaults on", tabardRow.get() == true)
+tabardRow.set(false)
+check("switching one off writes through", Find("Tabard designer").get() == false)
+check("and only that one", Find("Barbershop").get() == true)
+tabardRow.set(true)
+check("and back on", Find("Tabard designer").get() == true)
+check("enabled while the stock pack is on", tabardRow.disabled() == nil, tabardRow.disabled())
+Find("Stock Blizzard windows").set(false)
+check("disabled with the stock pack off", tostring(tabardRow.disabled()):find("is off") ~= nil, tabardRow.disabled())
+Find("Stock Blizzard windows").set(true)
+
 local fonts = Find("Fonts across windows")
 check("a pack is enabled while the master switch is on", fonts.disabled() == nil)
 Find("Window packs").set(false)

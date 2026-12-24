@@ -366,7 +366,13 @@ local ns = {
     IsForeignFrame = function()
         return false
     end,
+    DB = function()
+        SimpleEllesmereExtrasDB = SimpleEllesmereExtrasDB or {}
+        return SimpleEllesmereExtrasDB
+    end,
 }
+-- The real switches and window list, so the pack is tested against them.
+assert(loadfile("Gate.lua"))("SimpleEllesmereExtras", ns)
 assert(loadfile(FILE))("SimpleEllesmereExtras", ns)
 
 local fails = 0
@@ -493,6 +499,21 @@ check("stock window buttons walked", walked[tabard] == true)
 RunFrame()
 check("stock window text re-fonted", tLabel.font == "EUIFont", tLabel.font)
 check("absent stock windows are a no-op", _G.BarberShopFrame == nil)
+
+-- One window switched off is left to Blizzard (or to an EllesmereUI skin for
+-- it) while its neighbours in the same pack are still skinned.
+ns.SetStockWindowEnabled("BarberShopFrame", false)
+local barber = W("Frame", "BarberShopFrame")
+local stable = W("Frame", "StableFrame")
+for _, p in ipairs(WSkin._packs) do
+    if p.key == "localstock:Blizzard_BarbershopUI" or p.key == "localstock:Blizzard_StableUI" then
+        p.apply()
+    end
+end
+check("a stock window switched off is not shelled", shelled[barber] == nil, tostring(shelled[barber]))
+check("its neighbours still are", shelled[stable] == true, tostring(shelled[stable]))
+ns.SetStockWindowEnabled("BarberShopFrame", true)
+check("switching back on clears the entry", SimpleEllesmereExtrasDB.stockOff.BarberShopFrame == nil)
 
 -- BUTTON LABELS KEEP BLIZZARD'S FACE.
 --

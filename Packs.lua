@@ -536,23 +536,12 @@ end
 --  and a font walk. CommonChrome and the walkers already refuse to descend
 --  into other addons' frames via WSkin.IsForeignFrame.
 --
---  Load-on-demand addon names are ElvUI's, which is the authoritative list.
+--  The list and the per-window switches live in Gate.lua (ns.STOCK_WINDOWS).
 -------------------------------------------------------------------------------
-local STOCK_WINDOWS = {
-    { "BarberShopFrame", "Blizzard_BarbershopUI" },
-    { "StableFrame", "Blizzard_StableUI" },
-    { "GuildControlUI", "Blizzard_GuildControlUI" },
-    { "TimeManagerFrame", "Blizzard_TimeManager" },
-    { "BattlefieldMapFrame", "Blizzard_BattlefieldMap" },
-    { "TabardFrame" },
-    { "PetitionFrame" },
-    { "GuildRegistrarFrame" },
-    { "HelpFrame" },
-}
 
 local function SkinStockWindow(frameName)
     local frame = _G[frameName]
-    if not frame then
+    if not frame or not ns.StockWindowEnabled(frameName) then
         return
     end
 
@@ -579,8 +568,8 @@ end
 
 do
     local byAddon = {}
-    for _, entry in ipairs(STOCK_WINDOWS) do
-        local frameName, addon = entry[1], entry[2]
+    for _, entry in ipairs(ns.STOCK_WINDOWS) do
+        local frameName, addon = entry.frame, entry.addon
         local bucket = byAddon[addon or false]
         if not bucket then
             bucket = {}

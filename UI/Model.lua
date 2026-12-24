@@ -198,6 +198,22 @@ local function WindowsPage()
         end)
     end
 
+    local stockRows = {}
+    for _, window in ipairs(ns.STOCK_WINDOWS) do
+        stockRows[#stockRows + 1] = Check(window.label, window.frame, function()
+            return ns.StockWindowEnabled(window.frame)
+        end, function(value)
+            ns.SetStockWindowEnabled(window.frame, value)
+        end, function()
+            if not ns.SkinsAvailable() then
+                return SkinNote()
+            end
+            if not ns.PackEnabled("localstock") then
+                return "Stock Blizzard windows is off."
+            end
+        end)
+    end
+
     return {
         key = "windows",
         title = "Windows",
@@ -225,6 +241,10 @@ local function WindowsPage()
             {
                 title = "Packs",
                 rows = rows,
+            },
+            {
+                title = "Stock windows",
+                rows = stockRows,
             },
         },
     }
