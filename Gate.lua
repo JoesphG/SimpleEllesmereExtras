@@ -48,7 +48,7 @@ ns.PACKS = {
         key = "localfonts",
         db = "packFonts",
         label = "Fonts across windows",
-        desc = "Carry your EllesmereUI font into 31 stock windows, fitting button labels rather than clipping them.",
+        desc = "Carry your EllesmereUI font into the text of 31 stock windows. Button labels keep Blizzard's font.",
     },
     {
         key = "localstock",

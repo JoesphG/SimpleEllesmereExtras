@@ -494,15 +494,15 @@ RunFrame()
 check("stock window text re-fonted", tLabel.font == "EUIFont", tLabel.font)
 check("absent stock windows are a no-op", _G.BarberShopFrame == nil)
 
--- A label that fits in Blizzard's face but overflows in ours must not be left
--- clipped: shrink a little, and fall back to Blizzard's face if it still will
--- not fit. This is the "Back" -> "Bac" regression.
--- The fit machinery is for button labels only, so a fixture that models one
--- has to hang off a real Button the way "Start a Group" does.
+-- BUTTON LABELS KEEP BLIZZARD'S FACE.
+--
+-- Our face is wider, and a label's box is sized for Blizzard's. Fitting ours
+-- into it -- shrinking, padding, forbidding the wrap -- broke differently with
+-- layout timing, row pooling and the user's font file ("Start a Grou",
+-- "Accep" / "t", the trade window's gold as "..."). So a label is not touched
+-- at all: not its face, its size, its wrap or its width.
 local function label(len, box)
     local btn = W("Button", nil, pve)
-    -- As wide as the label's box: a real button bounds how far PadLabel can
-    -- widen, which is what forces the shrink when there is genuinely no room.
     btn.w = box
     local fs = W("FontString")
     fs.parent, fs.size, fs.textLen, fs.boxWidth = btn, 12, len, box
@@ -511,7 +511,7 @@ local function label(len, box)
     return fs
 end
 
--- Ordinary text: no Button parent, so it keeps our face at Blizzard's size and
+-- Ordinary text: no Button parent, so it takes our face at Blizzard's size and
 -- is left to wrap.
 local function plain(len, box)
     local fs = W("FontString")
@@ -519,56 +519,57 @@ local function plain(len, box)
     return fs
 end
 
-local roomy = label(4, 200) -- 4 chars, plenty of room
-local snug = label(4, 4 * 12 * 1.2) -- fits Blizzard; fits ours once shrunk
-local tight = label(10, 10 * 12 * 1.0) -- exactly fits Blizzard and nothing else
-local auto = label(40, 0) -- auto-sizing: no box, cannot overflow
+local roomy = label(4, 200)
+local tight = label(10, 10 * 12 * 1.0) -- exactly fits Blizzard's face
+local wrapping = label(13, 13 * 12 * 1.0)
+wrapping.wraps = true
+local text = plain(4, 200)
 
--- The real regression: a button label that WRAPS rather than clipping, so a
--- width check alone sees no problem while the second line is cut off.
-local wrapFits = label(13, 13 * 12 * 1.25) -- wraps in ours at 12, fits at 11
-wrapFits.wraps = true
-local wrapNever = label(13, 13 * 12 * 1.0) -- one line only in Blizzard's face
-wrapNever.wraps = true
-
-pve.regions = {}
+pve.regions = { text }
 for _, p in ipairs(WSkin._packs) do
     if not p.addons then
         p.apply()
     end
 end
 
-check("nothing re-fonted before the frame ticks", roomy.font == nil, roomy.font)
+check("nothing re-fonted before the frame ticks", text.font == nil, text.font)
 check("a deferred pass was scheduled", #_G.__deferred > 0)
 RunFrame()
 
-check("roomy label keeps our font", roomy.font == "EUIFont", roomy.font)
-check("roomy label keeps its size", roomy.size == 12, roomy.size)
-check("auto-sizing label keeps our font", auto.font == "EUIFont", auto.font)
-check(
-    "snug label shrank to fit",
-    snug.font == "EUIFont" and snug.size < 12,
-    tostring(snug.font) .. "@" .. tostring(snug.size)
-)
-check("snug label actually fits now", snug:GetStringWidth() <= snug:GetWidth())
--- Never handed back to Blizzard's face. A label sitting in a different font to
--- the one beside it is a worse fault than a clipped pixel, and reverting was
--- how whole panes ended up mixed.
-check("unfittable label keeps our face", tight.font == "EUIFont", tight.font)
-check("unfittable label stops at the shrink floor", tight.size == 9, tight.size)
+check("window text gets our face", text.font == "EUIFont", text.font)
+check("at Blizzard's size", text.size == 12, text.size)
+for name, fs in pairs({ roomy = roomy, tight = tight, wrapping = wrapping }) do
+    check("button label keeps Blizzard's face: " .. name, fs.font == nil, fs.font)
+    check("button label keeps its size: " .. name, fs.size == 12, fs.size)
+    check("button label's box is not pinned: " .. name, fs.boxWidth == (name == "roomy" and 200 or fs.boxWidth))
+    check("button label is not capped to one line: " .. name, fs.maxLines == nil, fs.maxLines)
+end
+check("a wrapping button label may still wrap", wrapping.wraps == true, tostring(wrapping.wraps))
 
-check("wrapping label stayed on one line", wrapFits:GetNumLines() == 1, wrapFits:GetNumLines())
-check(
-    "wrapping label kept our font by shrinking",
-    wrapFits.font == "EUIFont" and wrapFits.size < 12,
-    tostring(wrapFits.font) .. "@" .. tostring(wrapFits.size)
-)
-check("unfittable wrapper keeps our face", wrapNever.font == "EUIFont", wrapNever.font)
+-- A label reached through GetFontString, as a money denomination's is, counts
+-- too: the trade window's gold rendered "..." once its width was pinned.
+local coinBtn = W("Button", nil, pve)
+function coinBtn:IsObjectType(t)
+    return t == "Button"
+end
+local coinText = W("FontString")
+coinText.parent, coinText.size, coinText.textLen = coinBtn, 12, 1
+coinBtn.regions = { coinText }
+function coinBtn:GetFontString()
+    return coinText
+end
 
--- A paragraph that wraps BY DESIGN is not overflowing: on one line it is wider
--- than its box by definition, and it is still on the same number of lines as
--- Blizzard's face put it. Measuring those unbounded reverted every wrapping
--- block in the UI to Blizzard's font.
+pve.regions = { coinText }
+for _, p in ipairs(WSkin._packs) do
+    if not p.addons then
+        p.apply()
+    end
+end
+RunFrame()
+check("a GetFontString label keeps Blizzard's face", coinText.font == nil, coinText.font)
+check("and is never given a width", coinText.boxWidth == nil, coinText.boxWidth)
+
+-- A paragraph that wraps BY DESIGN keeps our face at Blizzard's size.
 local para = plain(40, 350)
 para.wraps = true
 
@@ -580,8 +581,9 @@ for _, p in ipairs(WSkin._packs) do
 end
 RunFrame()
 
-check("a paragraph that wraps by design keeps our font", para.font == "EUIFont", para.font)
+check("a paragraph that wraps by design gets our font", para.font == "EUIFont", para.font)
 check("and keeps its size", para.size == 12, para.size)
+check("and may still wrap", para.wraps == true, tostring(para.wraps))
 
 -- A string released between the walk and the deferred pass. Every method on it
 -- raises then, IsForbidden included, and it must not take its neighbours down.
@@ -599,12 +601,9 @@ end
 check("a released string does not raise", pcall(RunFrame))
 check("its neighbour is still re-fonted", survivor.font == "EUIFont", survivor.font)
 
--- THE SPEC-PAGE BUG. Ordinary strings side by side, one of them long enough
--- that our face will not fit it. The old code answered per STRING: the long one
--- was shrunk a point, or handed back to Blizzard's face outright, while its
--- neighbours kept ours -- so "Marksmanship" sat in a different font to
--- "Survival" and the three blurbs under them were set at different sizes.
--- Siblings must come out identical however long they are.
+-- THE SPEC-PAGE BUG. Ordinary strings side by side must come out identical
+-- however long they are: "Marksmanship" once sat in a different font to
+-- "Survival".
 local specShort = plain(8, 8 * 12 * 1.4)
 local specLong = plain(14, 14 * 12 * 1.0)
 local specBlurb = plain(40, 350)
@@ -641,15 +640,12 @@ RunFrame()
 check("a size-only change by Blizzard is followed", specShort.size == 9, specShort.size)
 
 -- A string already wearing what the last pass left is not touched again. Every
--- ScrollBox Update re-queues its rows, and two SetFont calls per string per
--- update is a frame-time cost on a busy list.
+-- ScrollBox Update re-queues its rows, and a SetFont per string per update is a
+-- frame-time cost on a busy list.
 local setFonts = 0
 local realSetFont = Widget.SetFont
 Widget.SetFont = function(fs, ...)
-    -- An unmeasurable label is retried by design.
-    if fs ~= auto then
-        setFonts = setFonts + 1
-    end
+    setFonts = setFonts + 1
     return realSetFont(fs, ...)
 end
 for _, p in ipairs(WSkin._packs) do
@@ -661,12 +657,9 @@ RunFrame()
 Widget.SetFont = realSetFont
 check("an unchanged string is not re-fonted", setFonts == 0, setFonts)
 
--- A LIST ROW IS A BUTTON, AND ITS COLUMNS ARE NOT LABELS.
---
--- Blizzard builds the Premade Groups applicant list out of row Buttons with
--- plain FontStrings on them for Name / Role / iLvl / Rating. Treating those as
--- button labels forbids their wrap, and a FontString that cannot wrap
--- truncates with an ellipsis -- the rating rendered as "29...".
+-- A LIST ROW IS A BUTTON, AND ITS COLUMNS ARE NOT LABELS. The Premade Groups
+-- applicant list hangs Name / Role / iLvl / Rating off row Buttons; those take
+-- our face like any other text, while the row's own label keeps Blizzard's.
 local row = W("Button", nil, pve)
 row.w = 300
 local rowLabel = W("FontString")
@@ -684,207 +677,10 @@ for _, p in ipairs(WSkin._packs) do
 end
 RunFrame()
 
-check("a row column is not forced onto one line", ratingCell.wraps ~= false, tostring(ratingCell.wraps))
-check("a row column is not capped to one line", ratingCell.maxLines == nil, tostring(ratingCell.maxLines))
+check("a row column gets our face", ratingCell.font == "EUIFont", ratingCell.font)
 check("a row column keeps Blizzard's size", ratingCell.size == 12, ratingCell.size)
-check("the row's own label is still treated as one", rowLabel.wraps == false, tostring(rowLabel.wraps))
-
--- "Dungeon Finder" on the Group Finder rail: 14 characters in a box that fits
--- Blizzard's face at 12 but not ours. Two shrink steps left it truncated to
--- "Dungeon Find..."; it has to keep shrinking until it fits.
-local railBtn = W("Button", nil, pve)
-railBtn.w = 14 * 12 * 1.15
-local rail = W("FontString")
-rail.parent, rail.size, rail.textLen, rail.boxWidth = railBtn, 12, 14, 14 * 12 * 1.15
-railBtn.Text = rail
-railBtn.regions = { rail }
-
-pve.regions = {}
-for _, p in ipairs(WSkin._packs) do
-    if not p.addons then
-        p.apply()
-    end
-end
-RunFrame()
-
-check(
-    "a long rail label shrinks rather than truncating",
-    rail:GetStringWidth() <= rail:GetWidth(),
-    rail.size .. "pt, " .. rail:GetStringWidth() .. " in " .. rail:GetWidth()
-)
-check("and it keeps our face", rail.font == "EUIFont", rail.font)
-check("and stays within the shrink floor", rail.size >= 9, rail.size)
-
--- A button label must be forbidden from wrapping at all, measurement or no
--- measurement. This is the "Accept" -> "Accep"/"t" case on a popup that was
--- not laid out yet even a frame after its OnShow.
-local btnLabel = label(6, 6 * 12 * 1.05)
-btnLabel.wraps = true
-
-local plainLabel = plain(6, 6 * 12 * 1.05)
-plainLabel.wraps = true
-
-pve.regions = { plainLabel }
-for _, p in ipairs(WSkin._packs) do
-    if not p.addons then
-        p.apply()
-    end
-end
-RunFrame()
-
-check("button label forbidden from wrapping", btnLabel.wraps == false, tostring(btnLabel.wraps))
-check("button label capped at one line", btnLabel.maxLines == 1, tostring(btnLabel.maxLines))
-check("non-button text may still wrap", plainLabel.wraps ~= false, tostring(plainLabel.wraps))
-check("and is back on one line", wrapNever:GetNumLines() == 1, wrapNever:GetNumLines())
-
--- A button label that overflows by a fraction of a pixel: /euidiag measured
--- 74.3px of "Start a Group" in a 73.5px box, and with the wrap forbidden that
--- 0.8px costs the whole "p". Dropping a font point to buy it back is the wrong
--- lever -- the box is what is short.
-local WANT = 13 * 12 * 1.4
-
-local padParent = W("Button", nil, pve)
-function padParent:IsObjectType(t)
-    return t == "Button"
-end
-padParent.w = 400
-local padLabel = label(13, WANT - 0.8)
-padLabel.parent = padParent
-padParent.Text = padLabel
-
--- The same label on a button with no room to give still has to shrink.
-local crampedParent = W("Button", nil, pve)
-function crampedParent:IsObjectType(t)
-    return t == "Button"
-end
-crampedParent.w = WANT - 0.8
-local crampedLabel = label(13, WANT - 0.8)
-crampedLabel.parent = crampedParent
-crampedParent.Text = crampedLabel
-
-pve.regions = { padLabel, crampedLabel }
-for _, p in ipairs(WSkin._packs) do
-    if not p.addons then
-        p.apply()
-    end
-end
-RunFrame()
-
-check("hair-width button label kept its size", padLabel.size == 12, padLabel.size)
-check(
-    "hair-width button label had its box widened",
-    padLabel:GetWidth() >= padLabel:GetStringWidth(),
-    padLabel:GetWidth()
-)
-check(
-    "padding never grows past the button",
-    crampedLabel:GetWidth() <= crampedParent:GetWidth(),
-    crampedLabel:GetWidth()
-)
-check(
-    "cramped button label shrank instead",
-    crampedLabel.font == "EUIFont" and crampedLabel.size < 12,
-    tostring(crampedLabel.font) .. "@" .. tostring(crampedLabel.size)
-)
-
--- A MONEY DENOMINATION: the label auto-sizes to its text and the button takes
--- its width from the label, so a pin traps both. Blizzard rewrites the text
--- whenever the other side moves money, and the pin is still there -- which is
--- how the trade window's recipient gold rendered as "...".
---
--- The box only catches up with the text at layout, exactly as in game: at
--- measure time it still reports what Blizzard's narrower face needed, so the
--- string looks like it is overflowing and asks to be padded.
-local coinBtn = W("Button", nil, pve)
-function coinBtn:IsObjectType(t)
-    return t == "Button"
-end
-local coinText = W("FontString")
-coinText.parent, coinText.size, coinText.textLen = coinBtn, 12, 1
-coinBtn.regions = { coinText }
-function coinBtn:GetFontString()
-    return coinText
-end
-function coinText:GetWidth()
-    return self.boxWidth or self.autoW or 0
-end
-function coinBtn:GetWidth()
-    return coinText:GetWidth() + 13
-end
-local function CoinLayout()
-    coinText.autoW = coinText:GetStringWidth()
-end
-CoinLayout()
-
-pve.regions = { coinText }
-for _, p in ipairs(WSkin._packs) do
-    if not p.addons then
-        p.apply()
-    end
-end
-RunFrame()
-
-check("money label gets our face", coinText.font == "EUIFont", coinText.font)
--- It IS padded now: refusing to pad an auto-sizing label was what left
--- "Start a Grou" clipped. What makes the pin safe is that it does not outlive
--- the text it was measured for.
-check("auto-sizing money label is padded to fit", coinText.boxWidth ~= nil, coinText.boxWidth)
-
--- The other side puts gold in. Blizzard rewrites the label in place.
-coinText:SetText("1234")
-check("a rewrite releases the pin", coinText.boxWidth == nil, coinText.boxWidth)
-CoinLayout()
-RunFrame()
-check(
-    "a longer amount fits once re-fitted",
-    coinText:GetWidth() >= coinText:GetUnboundedStringWidth(),
-    coinText:GetWidth() .. " < " .. coinText:GetUnboundedStringWidth()
-)
-
--- THE "START A GROU" BUG, which is this one seen from the other side.
---
--- A button label with no width of its own. Once the wrap is forbidden the
--- string CLIPS, so GetStringWidth answers for what is left and the label
--- measures as fitting while its last character is gone. Only the unbounded
--- width tells the truth, and reaching it depended on a getter the client does
--- not have. Four buttons shipped like this: Start a Group, Find a Group,
--- Join as Group and Sign Up.
-local signBtn = W("Button", nil, pve)
-function signBtn:IsObjectType(t)
-    return t == "Button"
-end
-signBtn.w = 400
-local signText = W("FontString")
-signText.parent, signText.size = signBtn, 12
-signText:SetText("Sign Up")
-signBtn.regions = { signText }
-signBtn.Text = signText
-function signText:GetWidth()
-    return self.boxWidth or self.autoW or 0
-end
--- Laid out against Blizzard's face, which is what the box still reports when
--- the swap happens.
-signText.autoW = signText:GetStringWidth()
-
-pve.regions = { signText }
-for _, p in ipairs(WSkin._packs) do
-    if not p.addons then
-        p.apply()
-    end
-end
-RunFrame()
-
-check(
-    "clipped label is seen as overflowing at all",
-    signText.boxWidth ~= nil or signText.size < 12,
-    tostring(signText.boxWidth) .. "@" .. tostring(signText.size)
-)
-check("clipped label was widened rather than shrunk", signText.size == 12, signText.size)
-check(
-    "and the whole word now fits",
-    signText:GetWidth() >= signText:GetUnboundedStringWidth(),
-    signText:GetWidth() .. " < " .. signText:GetUnboundedStringWidth()
-)
+check("a row column is not forced onto one line", ratingCell.wraps ~= false, tostring(ratingCell.wraps))
+check("the row's own label keeps Blizzard's face", rowLabel.font == nil, rowLabel.font)
 
 -- Rows created after the walk must still get the font.
 check("no rows before Update", box.row1 == nil)

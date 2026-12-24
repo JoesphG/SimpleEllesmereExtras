@@ -80,55 +80,18 @@ local WSkin = setmetatable({
 --  This walks a window and re-fonts what it finds. Per-string, so the locale
 --  fallback that made the global override dangerous still applies.
 -------------------------------------------------------------------------------
--- Re-font one string, but never at the cost of the layout -- and never at the
--- cost of matching the string next to it.
+-- Re-font one string, unless it is a button's label.
 --
 -- WSkin.Font keeps the point size and swaps the face, and EUI's face is wider
--- per character than Blizzard's. Text that only just fitted then either clips
--- ("Back" -> "Bac") or WRAPS onto a line the widget has no room for
--- ("Start a Group" -> "Start a"), and the wrap is the sneaky one: a wrapped
--- string measures as fitting, so a width check alone reports success.
---
--- CONSISTENCY BEATS FIT, AND THAT IS THE WHOLE ORDERING.
---
--- Fitting a string means changing it -- a point smaller, or Blizzard's face
--- back. Do that per string and a pane comes out ragged, because whether a
--- string needed it depends on how long it happens to be: the spec page put
--- "Marksmanship" in Blizzard's face beside "Survival" in ours. Nobody reads a
--- pane one string at a time, so a fit that breaks the set is not a fit.
---
--- So the fit machinery is scoped to BUTTON LABELS, which is where a fixed
--- width genuinely eats a word, and where the string sits alone in its button
--- with no siblings to disagree with. Ordinary text gets our face at Blizzard's
--- size and is left to wrap, which is what EUI's own WSkin.Font calls do.
---
--- MEASURING HAS TO HAPPEN AFTER LAYOUT. A string walked on OnShow has not been
--- laid out yet -- GetNumLines and GetStringWidth answer for nothing -- so an
--- immediate check sees no problem and the text only breaks once the frame
--- settles. That is why clicking a button "fixed" it: the click forced the
--- relayout that made the truth visible. So the whole measure-swap-verify runs
--- one frame later, batched.
--- How far a button label may shrink before the clip is accepted. Ours is the
--- wider face, so a label that fitted Blizzard's exactly does not fit ours, and
--- the choice is between a smaller label and a truncated one -- "Dungeon
--- Finder" rendering as "Dungeon Find...". A point or two off is barely visible
--- next to a neighbour; a missing word always is. Past about a quarter off it
--- looks broken, and a label needing that much was never going to fit.
-local MIN_SHRINK_RATIO = 0.75
-local MIN_LABEL_SIZE = 8
+-- per character than Blizzard's. Ordinary text has room to wrap, so it takes
+-- our face at Blizzard's size. A button label sits in a box sized for
+-- Blizzard's face: ours clipped it ("Start a Grou"), wrapped it ("Accep" / "t"),
+-- and once shrunk or padded to fit, broke again when Blizzard rewrote the text.
+-- Whether it fitted depended on layout timing, row pooling and the user's font
+-- file, so no fix held. Button labels keep Blizzard's face.
 
--- THE WRAP GETTER IS CanWordWrap. GetWordWrap does not exist.
---
--- Asking a FontString for GetWordWrap returns nil, and nil is not false, so
--- the `== false` test below never fired and every no-wrap label was measured
--- with GetStringWidth. That is the wrong measure by the file's own reasoning:
--- a string that cannot wrap CLIPS, and GetStringWidth answers for what is
--- left, so the label always measured as fitting. The fit machinery ran, found
--- nothing to do, and "Start a Group" kept rendering as "Start a Grou" -- along
--- with "Find a Grou", "Join as Grou" and "Sign U".
---
--- /euidiag printed the same nil for all ninety strings in a window and hid it
--- in plain sight; it reads through this now too.
+-- For /euidiag. The client's wrap getter is CanWordWrap; GetWordWrap does not
+-- exist, and its nil is not false.
 --
 -- nil means the client answered neither getter, so the caller must not assume.
 local function WrapsOff(fs)
@@ -141,58 +104,6 @@ local function WrapsOff(fs)
         return nil
     end
     return wraps == false
-end
-
--- Forward: PadLabel installs the pin release, which re-queues the string.
-local QueueRefont
-
--- Returns nil when the answer cannot be trusted yet, which is different from
--- "it fits". /euidiag caught exactly this: at flush time GetWidth() was still
--- 0, Overflowing said false, and a label overflowing by 0.8px was left alone.
---
--- noWrap is passed by the button-label path, which has just forbidden the wrap
--- itself and so does not need to ask: the measurement no longer depends on a
--- getter being present at all.
-local function Overflowing(fs, baseLines, noWrap)
-    local lines = fs:GetNumLines()
-    if lines and not issecretvalue(lines) and baseLines and lines > baseLines then
-        return true
-    end
-
-    local box = fs:GetWidth()
-    if issecretvalue(box) then
-        return false
-    end
-    if not box or box <= 0 then
-        -- Not laid out yet. Say so rather than guessing.
-        return nil
-    end
-
-    -- GetStringWidth answers for the text as laid out, and a string that cannot
-    -- wrap lays out inside its box by definition: with the wrap forbidden,
-    -- "Start a Group" is cut to "Start a Grou" and then measures as fitting.
-    -- GetUnboundedStringWidth is what such a string actually needs.
-    --
-    -- Only for a string that cannot wrap, though. A paragraph that wraps by
-    -- design is wider than its box on one line by definition, so measuring it
-    -- unbounded calls every wrapping block in the UI an overflow; the line count
-    -- above is what catches a paragraph that has genuinely outgrown its room.
-    local wrapOff = noWrap
-    if wrapOff == nil then
-        wrapOff = WrapsOff(fs)
-    end
-
-    local width
-    if fs.GetUnboundedStringWidth and wrapOff then
-        width = fs:GetUnboundedStringWidth()
-    else
-        width = fs:GetStringWidth()
-    end
-    if not width or issecretvalue(width) then
-        return nil
-    end
-
-    return width > box
 end
 
 -- Is this string a button's label? That is where fixed widths live, and where
@@ -209,9 +120,7 @@ local function IsButtonLabel(fs)
     -- It has to BE the button's label, not merely live on one.
     --
     -- A list ROW is a Button, and its columns are ordinary FontStrings hanging
-    -- off it. Treating those as labels forbids their wrap, and a FontString
-    -- that cannot wrap truncates with an ellipsis -- which is how a Premade
-    -- Groups applicant's rating rendered as "29...". Blizzard sets a real
+    -- off it that take our face like any other text. Blizzard sets a real
     -- label either through SetFontString or as .Text/.Label; a column is
     -- neither.
     if parent.GetFontString and parent:GetFontString() == fs then
@@ -220,291 +129,42 @@ local function IsButtonLabel(fs)
     return parent.Text == fs or parent.Label == fs
 end
 
--- AN AUTO-SIZING LABEL MUST NEVER BE GIVEN A WIDTH.
---
--- A FontString with no width of its own sizes to its text and cannot truncate.
--- Pin one and it can: the text changes underneath, the pin stays, and with the
--- wrap forbidden the string renders an ellipsis. That is the trade window's
--- recipient gold reading "..." beside the coin -- a money denomination
--- auto-sizes, and Blizzard rewrites it whenever the other side moves money.
---
--- It does not recover on its own either, because Blizzard sets the
--- denomination BUTTON's width from its label's width: once the label is pinned
--- short the button is too, and the next pass has no room to widen into.
---
--- An auto-sizing string measures its box exactly at its text; one with a width
--- of its own does not. Judged at Blizzard's baseline, before our wider face
--- moves either number. nil means "not laid out, ask again" -- the same
--- distinction Overflowing draws, and for the same reason.
-local function AutoSized(fs)
-    local box, text = fs:GetWidth(), fs:GetStringWidth()
-    if issecretvalue(box) or issecretvalue(text) then
-        return nil
-    end
-    if not (box and text) or box <= 0 then
-        return nil
-    end
-    return math.abs(box - text) < 1
-end
-
--- A PIN IS PERMANENT; THE TEXT UNDER IT IS NOT.
---
--- PadLabel fixes the width it measured, and Blizzard rewrites labels in place:
--- a money denomination changes whenever the other side moves money, and the
--- PVP queue button swaps between "Join Battle" and "Join as Group" without the
--- window ever closing. A pin sized for one text clips the other, and no walk
--- runs to correct it.
---
--- So the pin lasts exactly as long as the text it was measured for. Releasing
--- restores auto-sizing (SetWidth(0)) and re-queues, which is what lets an
--- auto-sizing label be padded at all.
-local function ReleasePinOnRewrite(fs)
-    if fs.euiLocalRewriteHook then
+local function RefontString(fs)
+    if IsButtonLabel(fs) then
         return
     end
-    fs.euiLocalRewriteHook = true
-
-    local function Release()
-        if not fs.euiLocalPinned then
-            return
-        end
-        fs.euiLocalPinned = nil
-        fs.euiLocalAuto = nil -- the new text may sit differently in its box
-        if fs.SetWidth then
-            fs:SetWidth(0)
-        end
-        QueueRefont(fs)
-    end
-
-    for _, method in ipairs({ "SetText", "SetFormattedText" }) do
-        if fs[method] then
-            pcall(hooksecurefunc, fs, method, Release)
-        end
-    end
-end
-
--- A button label usually has no width of its own -- it is anchored to the
--- button's centre and auto-sizes to its text -- and the auto-size lands a
--- fraction under what the glyphs need: /euidiag measured 74.3px of "Start a
--- Group" in a 73.5px box. With the wrap forbidden that fraction costs a whole
--- character ("Start a Grou"), so widen the box before touching the font size.
---
--- Ignored by a string anchored on both LEFT and RIGHT: there the anchors set
--- the width and the shrink below is the only lever left.
-local function PadLabel(fs)
-    if not (IsButtonLabel(fs) and fs.SetWidth) then
-        return false
-    end
-
-    -- Only refuse when the box could not be read at all: a pin computed from a
-    -- box we never measured is a guess.
-    --
-    -- An auto-sizing label is NOT refused any more. It is the case this exists
-    -- for -- its box lands a fraction under what the glyphs need, and with the
-    -- wrap forbidden that fraction costs the whole last character. The blanket
-    -- refusal was added for the trade window's money label, which auto-sizes
-    -- and is rewritten whenever the other side moves money, and it threw out
-    -- the fix along with the bug. The pin is released on any rewrite instead.
-    if fs.euiLocalAuto == nil then
-        return false
-    end
-
-    -- The wrap is already forbidden on a button label by the time this runs, so
-    -- the unbounded width is the honest one.
-    local want = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
-    if not want or issecretvalue(want) or want <= 0 then
-        return false
-    end
-
-    -- Never wider than the button, or the text spills out of it instead.
-    local parent = fs:GetParent()
-    local room = parent.GetWidth and parent:GetWidth()
-    if issecretvalue(room) then
-        room = nil
-    end
-
-    local target = math.ceil(want) + 2
-    if room and room > 0 and target > room then
-        return false
-    end
-
-    fs:SetWidth(target)
-    fs.euiLocalPinned = true
-    ReleasePinOnRewrite(fs)
-    return true
-end
-
-local function RefontFitted(fs)
-    -- Remember Blizzard's own face, so repeat passes always compare against it
-    -- rather than against our previous attempt.
-    --
-    -- Re-take it whenever the string is wearing something this file did not
-    -- leave there: list rows come out of a POOL, and Blizzard re-fonts a
-    -- recycled row. A baseline captured the first time we ever saw that
-    -- FontString then pins it forever to whichever entry happened to sit in
-    -- the row first, so one row renders differently to its neighbours.
-    --
-    -- Face, size AND flags, all three. Blizzard re-sizing a row without
-    -- touching its face is the ordinary case, and comparing the face alone
-    -- never notices: the row keeps being served the stale size for as long as
-    -- it lives.
-    local curFace, curSize, curFlags = fs:GetFont()
-    if not (curFace and curSize and curSize > 0) or issecretvalue(curSize) then
+    local face, size, flags = fs:GetFont()
+    if not (face and size) or issecretvalue(size) or size <= 0 then
         return
     end
-
-    -- Still wearing what the last pass left: nothing to do. A button label also
-    -- needs the text it was fitted to, since new text can overflow the same font.
-    if
-        curFace == fs.euiLocalApplied
-        and curSize == fs.euiLocalAppliedSize
-        and curFlags == fs.euiLocalAppliedFlags
-        and (not IsButtonLabel(fs) or (fs.euiLocalFitText ~= nil and (fs:GetText() or false) == fs.euiLocalFitText))
-    then
-        return true
+    -- Still wearing what the last pass left. Blizzard re-fonting a pooled row
+    -- changes one of the three, and the row is re-fonted at its new size.
+    if face == fs.euiLocalApplied and size == fs.euiLocalAppliedSize and flags == fs.euiLocalAppliedFlags then
+        return
     end
-
-    if curFace ~= fs.euiLocalApplied then
-        -- A face this file did not leave here, so it is Blizzard's: take all
-        -- of it as the new baseline.
-        fs.euiLocalFace, fs.euiLocalSize, fs.euiLocalFlags = curFace, curSize, curFlags
-    elseif curSize ~= fs.euiLocalAppliedSize or curFlags ~= fs.euiLocalAppliedFlags then
-        -- Still our face, but a size or flag we did not set: Blizzard re-sized
-        -- a pooled row under us. Follow it, but keep the recorded face -- ours
-        -- is not a baseline to measure against.
-        fs.euiLocalSize, fs.euiLocalFlags = curSize, curFlags
-    end
-
-    local face, size, flags = fs.euiLocalFace, fs.euiLocalSize, fs.euiLocalFlags
-
-    -- Back to Blizzard's baseline, so what follows always starts from the same
-    -- place no matter how many times this has run.
-    fs:SetFont(face, size, flags)
-
-    -- Taken at the baseline, and kept: after the first pass the string is
-    -- wearing our face and its box may already be ours, so the comparison
-    -- stops meaning anything.
-    if fs.euiLocalAuto == nil then
-        fs.euiLocalAuto = AutoSized(fs)
-    end
-
-    -- Measured with Blizzard's face still on, and only when it will be used.
-    local isLabel = IsButtonLabel(fs)
-    local baseLines
-    if isLabel then
-        baseLines = fs:GetNumLines()
-        if issecretvalue(baseLines) then
-            baseLines = nil
-        end
-    end
-
-    -- Our face at Blizzard's size: WSkin.Font keeps the point size and swaps
-    -- only the face, so on its own it can never make two strings disagree.
     WSkin.Font(fs)
-
-    local settled = true
-
-    -- THE FIT MACHINERY IS FOR BUTTON LABELS ONLY.
-    --
-    -- It used to run on every string, and that is what made whole panes look
-    -- ragged. Each string decided its own fate: one that would not fit was
-    -- shrunk a point, or handed back to Blizzard's face outright, while the
-    -- string beside it kept ours. On the spec page that put "Marksmanship" in
-    -- Blizzard's face next to "Survival" in ours, and set the three blurbs at
-    -- different sizes. A per-STRING answer to what is really a per-PANE
-    -- question.
-    --
-    -- A button label is the case where a fixed width genuinely eats a word
-    -- ("Start a Group" -> "Start a"), and it sits alone inside its button
-    -- rather than in a row of siblings, so fitting one costs no consistency.
-    -- Everything else keeps our face at Blizzard's size and is allowed to
-    -- wrap -- which is exactly what EUI's own WSkin.Font calls do.
-    if isLabel then
-        -- Deterministic and needs no measurement: some buttons are still not
-        -- laid out a frame after their OnShow ("Accept" split into "Accep" /
-        -- "t" on a freshly built invite popup). Worst case is a couple of
-        -- clipped pixels rather than a lost word.
-        if fs.SetWordWrap then
-            fs:SetWordWrap(false)
-        end
-        if fs.SetMaxLines then
-            fs:SetMaxLines(1)
-        end
-
-        local over = Overflowing(fs, baseLines, true)
-        if over == nil then
-            settled = false -- unmeasurable; caller retries
-        elseif over and not (PadLabel(fs) and Overflowing(fs, baseLines, true) == false) then
-            local floor = math.max(MIN_LABEL_SIZE, math.floor(size * MIN_SHRINK_RATIO))
-            for trySize = size - 1, floor, -1 do
-                local newFace, _, newFlags = fs:GetFont()
-                fs:SetFont(newFace, trySize, newFlags)
-                if Overflowing(fs, baseLines, true) == false then
-                    break
-                end
-            end
-            -- Deliberately NO fallback to Blizzard's face. Two faces side by
-            -- side is a worse fault than a clipped pixel, and it is the one
-            -- the old code actually shipped.
-        end
-    end
-
-    -- Record all three, so the next pass can tell our own work from someone
-    -- else's -- and so a size-only change by Blizzard is noticed.
     fs.euiLocalApplied, fs.euiLocalAppliedSize, fs.euiLocalAppliedFlags = fs:GetFont()
-    -- false stands for "fitted with no text"; nil means "not fitted", so never skipped.
-    fs.euiLocalFitText = nil
-    if isLabel and settled then
-        local text = fs:GetText() or false
-        if not issecretvalue(text) then
-            fs.euiLocalFitText = text
-        end
-    end
-    return settled
 end
 
--- One deferred pass per frame rather than a timer per string: a window walk
--- touches hundreds of them.
+-- One deferred, batched pass per frame rather than a call per string: a window
+-- walk touches hundreds of them, and every ScrollBox Update re-queues its rows.
 local queued, flushScheduled = {}, false
 
--- A widget can still be unmeasurable a frame after its OnShow, so unresolved
--- strings are retried on a short ladder rather than abandoned.
-local RETRY_AT = { 0.1, 0.5, 2 }
-
-local function Flush(attempt)
-    attempt = attempt or 0
-    if attempt == 0 then
-        flushScheduled = false
-    end
-
+local function Flush()
+    flushScheduled = false
     local batch = queued
     queued = {}
-
-    local unresolved = {}
     for fs in pairs(batch) do
         -- A string can be released between the walk and this pass; calling
         -- into it then raises "Wrong object type", so even this check is pcall'd.
         local alive, forbidden = pcall(fs.IsForbidden, fs)
         if alive and not forbidden then
-            local ok, settled = pcall(RefontFitted, fs)
-            if ok and settled == false then
-                unresolved[fs] = true
-            end
+            pcall(RefontString, fs)
         end
-    end
-
-    local nextDelay = RETRY_AT[attempt + 1]
-    if next(unresolved) and nextDelay then
-        C_Timer.After(nextDelay, function()
-            for fs in pairs(unresolved) do
-                queued[fs] = true
-            end
-            Flush(attempt + 1)
-        end)
     end
 end
 
-function QueueRefont(fs)
+local function QueueRefont(fs)
     queued[fs] = true
     if not flushScheduled then
         flushScheduled = true
@@ -1240,12 +900,12 @@ local function DescribeString(label, fs)
         )
     )
     Say(
-        ("     box=%.1f  text=%.1f  want=%.1f  wrap=%s  orig=%s"):format(
+        ("     box=%.1f  text=%.1f  want=%.1f  wrap=%s  refonted=%s"):format(
             fs:GetWidth() or -1,
             fs:GetStringWidth() or -1,
             (fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or -1,
             tostring(WrapsOff(fs)),
-            tostring(fs.euiLocalFace and fs.euiLocalFace:match("[^\\/]+$") or "not touched")
+            tostring(fs.euiLocalApplied ~= nil)
         )
     )
     Say("     parents: " .. Chain(fs:GetParent()))
@@ -1282,7 +942,7 @@ end
 -- Walk a frame and report every FontString in it. This is the question that
 -- matters for a clipped label: did our walker reach it at all, and if so what
 -- does the layout actually measure?
-local DUMP_ROW = "  %q  font=%s size=%s base=%s obj=%s lines=%s box=%.0f text=%.0f want=%.0f wrap=%s touched=%s"
+local DUMP_ROW = "  %q  font=%s size=%s obj=%s lines=%s box=%.0f text=%.0f want=%.0f wrap=%s touched=%s"
 
 local function DumpStrings(frame, depth, seen)
     if not frame or depth < 0 then
@@ -1302,10 +962,9 @@ local function DumpStrings(frame, depth, seen)
             local text = r:GetText()
             if text and text ~= "" then
                 local face, size = r:GetFont()
-                -- base= is the baseline we measured against and obj= the size
-                -- the string's FontObject asks for. A row that renders at a
-                -- different size to its neighbours is one of the two
-                -- disagreeing with size=, and which one says whose bug it is.
+                -- obj= is the size the string's FontObject asks for. A row that
+                -- renders at a different size to its neighbours disagrees with
+                -- it, which says whether Blizzard or we set the size.
                 local obj = r.GetFontObject and r:GetFontObject()
                 local objSize
                 if obj and obj.GetFont then
@@ -1317,14 +976,13 @@ local function DumpStrings(frame, depth, seen)
                         tostring(text),
                         tostring(face and face:match("[^\\/]+$") or face),
                         tostring(size),
-                        tostring(r.euiLocalSize),
                         tostring(objSize),
                         tostring(r:GetNumLines()),
                         r:GetWidth() or -1,
                         r:GetStringWidth() or -1,
                         (r.GetUnboundedStringWidth and r:GetUnboundedStringWidth()) or -1,
                         tostring(WrapsOff(r)),
-                        r.euiLocalFace and "yes" or "|cffff5555NO|r"
+                        r.euiLocalApplied and "yes" or "|cffff5555NO|r"
                     )
                 )
             end
