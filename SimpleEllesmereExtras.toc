@@ -4,7 +4,7 @@
 ## Author: JoesphG
 ## Version: 1.2.4
 ## SavedVariables: SimpleEllesmereExtrasDB
-## OptionalDeps: EllesmereUI, EllesmereUIBlizzardSkin, EllesmereUIChat, Baganator
+## OptionalDeps: EllesmereUI, EllesmereUIBlizzardSkin, EllesmereUIChat, EllesmereUIRaidFrames, Baganator
 ## X-Curse-Project-ID: 1695824
 ## Category-enUS: User Interface
 ## AllowLoadGameType: mainline
@@ -19,6 +19,7 @@ HyperlinkHover.lua
 Emoji.lua
 Baganator.lua
 GearAlert.lua
+LeaderCrown.lua
 Diag.lua
 Packs.lua
 
