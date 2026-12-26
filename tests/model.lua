@@ -60,7 +60,6 @@ check("general is first", pages[1].key == "general", pages[1].key)
 -- and writes another is the classic options-panel bug.
 for _, label in ipairs({
     "Emoji in chat",
-    "Missing enchant or gem alert",
     "Baganator skin",
 }) do
     local row = Find(label)
@@ -86,7 +85,7 @@ SimpleEllesmereExtrasDB.emojiSize = nil
 -- Without EllesmereUI nothing that skins is applied, however its switch reads.
 ns.S = nil
 check("skins report unavailable", ns.SkinsAvailable() == false)
-check("the gear alert row says so", tostring(Find("Missing enchant or gem alert").disabled()):find("not loaded") ~= nil)
+check("the Baganator row says so", tostring(Find("Baganator skin").disabled()):find("not loaded") ~= nil)
 check("status text says so", ns.StatusText():find("not loaded") ~= nil, ns.StatusText())
 ns.S = {}
 

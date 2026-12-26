@@ -106,19 +106,6 @@ local function GeneralPage()
             {
                 title = "Elsewhere",
                 rows = {
-                    Check(
-                        "Missing enchant or gem alert",
-                        "A pulsing border on any character or inspect slot missing an enchant or a gem.",
-                        function()
-                            return db().gearAlert ~= false
-                        end,
-                        function(value)
-                            db().gearAlert = value
-                        end,
-                        function()
-                            return not ns.SkinsAvailable() and SkinNote()
-                        end
-                    ),
                     Check("Baganator skin", "Give the bags, bank and guild bank the EllesmereUI look.", function()
                         return db().baganator ~= false
                     end, function(value)

@@ -7,10 +7,6 @@
 -------------------------------------------------------------------------------
 local _, ns = ...
 
-function ns.GearAlertEnabled()
-    return ns.DB().gearAlert ~= false
-end
-
 -- Shipped with no switch at first, so it defaults on.
 function ns.BaganatorSkinEnabled()
     return ns.DB().baganator ~= false

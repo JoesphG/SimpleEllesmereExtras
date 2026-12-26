@@ -16,7 +16,6 @@ Core.lua
 Gate.lua
 Emoji.lua
 Baganator.lua
-GearAlert.lua
 Diag.lua
 
 UI/Model.lua
