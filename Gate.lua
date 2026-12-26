@@ -222,7 +222,7 @@ _G.SlashCmdList.EUILOCAL = function(input)
         end
         Say("  Packs.lua -- window skins, rails, popups, chat bubbles, font walk")
         Say("Not covered by this switch, and on their own switches:")
-        Say("  this addon's chat and Baganator features (/euihover, /euiemoji)")
+        Say("  this addon's chat and Baganator features (/euiemoji)")
         for _, a in ipairs(SEPARATE) do
             local loaded = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded(a[1])
             Say(("  %s (%s) %s"):format(a[1], a[2], loaded and "loaded" or "not loaded"))

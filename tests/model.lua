@@ -59,7 +59,6 @@ check("general is first", pages[1].key == "general", pages[1].key)
 -- Every switch round-trips through the saved table. A row that reads one key
 -- and writes another is the classic options-panel bug.
 for _, label in ipairs({
-    "Link preview on hover",
     "Emoji in chat",
     "Missing enchant or gem alert",
     "Baganator skin",
@@ -142,7 +141,7 @@ for _, page in ipairs(ns.Model.Pages()) do
         end
     end
 end
-check("every slash command this addon owns is listed", commands == 9, commands)
+check("every slash command this addon owns is listed", commands == 8, commands)
 
 out(fails == 0 and "\nall checks passed\n" or ("\n" .. fails .. " failed\n"))
 os.exit(fails == 0 and 0 or 1)

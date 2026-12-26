@@ -23,9 +23,7 @@ this addon's entry in Blizzard's AddOns list.
   Six switches, so the font walk can go without taking the rails and the chat
   bubbles with it, and none of it touches a window EllesmereUI already skins
   itself.
-- **Chat link preview.** Hover an item, spell, quest, achievement or currency
-  link in chat and its tooltip appears. Hidden again on leave, on scroll, and
-  in combat. `/euihover` toggles it.
+
 - **Emoji in chat.** A real Unicode emoji, which the game's fonts draw as an
   empty box, renders as an inline texture. So does a `:shortcode:` and a
   classic ASCII smiley. Every single-codepoint emoji Noto has art for, with
@@ -44,7 +42,6 @@ this addon's entry in Blizzard's AddOns list.
 | Command | Effect |
 | --- | --- |
 | `/see` | Open the options window |
-| `/euihover` | Toggle the chat link preview |
 | `/euiemoji` | Toggle emoji rendering |
 | `/euiemoji size <8-32>` | Emoji size in chat |
 | `/euiemoji list <text>` | Search the emoji names |

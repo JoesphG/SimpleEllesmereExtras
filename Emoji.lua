@@ -4,7 +4,7 @@
 --  LOCAL PATCH -- not upstream. Tracked in AddOns/.git; see
 --  .addon-patches/README.md. Own code, written against the Blizzard API; the
 --  behaviour is modelled on ElvUI's chat emoji but none of its code is used
---  here -- same stance as HyperlinkHover.lua.
+--  here.
 --
 --  Renders emoji in chat two ways:
 --

@@ -10,9 +10,7 @@ alert need it.
 
 ## Features
 
-- **Chat link preview.** Hover an item, spell, quest, achievement or currency
-  link in any chat frame and its tooltip appears. Hidden again on leave, on
-  scroll, and in combat. `/euihover` toggles it.
+
 - **Emoji in chat.** A real Unicode emoji, which the game's fonts draw as an
   empty box, renders as an inline texture. So does a `:shortcode:` and a
   classic ASCII smiley. Every single-codepoint emoji Noto has art for is
@@ -36,7 +34,6 @@ alert need it.
 | Command | Effect |
 | --- | --- |
 | `/see` | Open the options window |
-| `/euihover` | Toggle the chat link preview |
 | `/euiemoji` | Toggle emoji rendering |
 | `/euiemoji size <8-32>` | Emoji size in chat |
 | `/euiemoji list <text>` | Search the emoji names |

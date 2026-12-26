@@ -71,7 +71,6 @@ globals = {
     "SimpleEllesmereExtrasDB", -- SavedVariables
     "SlashCmdList",
     "SLASH_EUIEMOJI1",
-    "SLASH_EUIHOVER1",
     "SLASH_SEEDIAG1",
     "SLASH_EUILOCAL1",
     "SLASH_EUIDIAG1",

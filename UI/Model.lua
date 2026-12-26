@@ -79,16 +79,6 @@ local function GeneralPage()
                 title = "Chat",
                 rows = {
                     Check(
-                        "Link preview on hover",
-                        "Hover an item or spell link in chat to see its tooltip.",
-                        function()
-                            return db().hyperlinkHover ~= false
-                        end,
-                        function(value)
-                            db().hyperlinkHover = value
-                        end
-                    ),
-                    Check(
                         "Emoji in chat",
                         "Render Unicode emoji, :shortcodes: and ASCII smileys as pictures.",
                         function()
@@ -260,7 +250,6 @@ local function DiagnosticsPage()
                 title = "Commands",
                 rows = {
                     Command("/see", "Open this window."),
-                    Command("/euihover", "Toggle the tooltip that appears when you hover a link in chat."),
                     Command("/euiemoji", "Toggle emoji rendering in chat."),
                     Command("/euiemoji size N", "Pin emoji to N pixels, 8 to 32. Unset, they follow your chat font."),
                     Command(

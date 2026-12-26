@@ -15,7 +15,6 @@
 Core.lua
 Gate.lua
 Chrome.lua
-HyperlinkHover.lua
 Emoji.lua
 Baganator.lua
 GearAlert.lua
