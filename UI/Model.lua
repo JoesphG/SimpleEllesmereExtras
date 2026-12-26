@@ -137,86 +137,6 @@ local function GeneralPage()
     }
 end
 
-local function WindowsPage()
-    local db = ns.DB
-
-    local rows = {
-        Check("Window packs", "The master switch. Off, none of the packs below are applied.", function()
-            return db().packs ~= false
-        end, function(value)
-            db().packs = value
-        end, function()
-            return not ns.SkinsAvailable() and SkinNote()
-        end),
-    }
-
-    for _, pack in ipairs(ns.PACKS) do
-        rows[#rows + 1] = Check(pack.label, pack.desc, function()
-            return db()[pack.db] ~= false
-        end, function(value)
-            db()[pack.db] = value
-        end, function()
-            if not ns.SkinsAvailable() then
-                return SkinNote()
-            end
-            if db().packs == false then
-                return "The master switch above is off."
-            end
-        end)
-    end
-
-    local stockRows = {}
-    for _, window in ipairs(ns.STOCK_WINDOWS) do
-        stockRows[#stockRows + 1] = Check(window.label, window.frame, function()
-            return ns.StockWindowEnabled(window.frame)
-        end, function(value)
-            ns.SetStockWindowEnabled(window.frame, value)
-        end, function()
-            if not ns.SkinsAvailable() then
-                return SkinNote()
-            end
-            if not ns.PackEnabled("localstock") then
-                return "Stock Blizzard windows is off."
-            end
-        end)
-    end
-
-    return {
-        key = "windows",
-        title = "Windows",
-        sections = {
-            {
-                -- Said once, at the top, rather than on all seven rows.
-                title = "Skins need a reload",
-                rows = {
-                    Text(function()
-                        return "A skin has no undo: applying one strips Blizzard's textures and re-fonts its"
-                            .. " strings, and the originals are gone by then. So these switches are read at"
-                            .. " login. Change one, then reload."
-                    end, "dim"),
-                    Buttons({
-                        {
-                            label = "Reload UI",
-                            desc = "Apply the changes below.",
-                            act = function()
-                                ns.Reload()
-                            end,
-                        },
-                    }),
-                },
-            },
-            {
-                title = "Packs",
-                rows = rows,
-            },
-            {
-                title = "Stock windows",
-                rows = stockRows,
-            },
-        },
-    }
-end
-
 local function DiagnosticsPage()
     return {
         key = "diagnostics",
@@ -226,7 +146,7 @@ local function DiagnosticsPage()
                 title = "For a bug report",
                 rows = {
                     Text(function()
-                        return "Both print into chat. Paste the output into the report."
+                        return "It prints into chat. Paste the output into the report."
                     end, "dim"),
                     Buttons({
                         {
@@ -234,13 +154,6 @@ local function DiagnosticsPage()
                             desc = "Lists text that is truncated or spilling out of its frame. /seediag",
                             act = function()
                                 ns.RunSlash("seediag")
-                            end,
-                        },
-                        {
-                            label = "Dump this window",
-                            desc = "Every string in a window with its font, size and box widths. /euidiag",
-                            act = function()
-                                ns.RunSlash("euidiag")
                             end,
                         },
                     }),
@@ -256,11 +169,6 @@ local function DiagnosticsPage()
                         "/euiemoji list <text>",
                         "Search the emoji names. There are about 1400, so a term is required."
                     ),
-                    Command(
-                        "/euilocal",
-                        "Turn the window packs off or on, then reload. `status` lists what it covers."
-                    ),
-                    Command("/euidiag <Frame>", "Print every string in a window with its font, size and box widths."),
                     Command("/seediag <Frame>", "Print only the text that is truncated or spilling out of its frame."),
                     Command("/seediag frames", "Count top-level frames by the file and line that created them."),
                 },
@@ -271,5 +179,5 @@ end
 
 --- Every page, rebuilt from live state.
 function Model.Pages()
-    return { GeneralPage(), WindowsPage(), DiagnosticsPage() }
+    return { GeneralPage(), DiagnosticsPage() }
 end

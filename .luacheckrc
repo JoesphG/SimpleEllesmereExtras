@@ -72,8 +72,6 @@ globals = {
     "SlashCmdList",
     "SLASH_EUIEMOJI1",
     "SLASH_SEEDIAG1",
-    "SLASH_EUILOCAL1",
-    "SLASH_EUIDIAG1",
     "SLASH_SEE1",
     "EllesmereUIDB",
 }

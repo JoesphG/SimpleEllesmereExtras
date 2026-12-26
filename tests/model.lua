@@ -53,7 +53,7 @@ out("Model test\n")
 
 ns.S = {} -- EllesmereUI present
 local pages = ns.Model.Pages()
-check("three pages", #pages == 3, #pages)
+check("two pages", #pages == 2, #pages)
 check("general is first", pages[1].key == "general", pages[1].key)
 
 -- Every switch round-trips through the saved table. A row that reads one key
@@ -62,7 +62,6 @@ for _, label in ipairs({
     "Emoji in chat",
     "Missing enchant or gem alert",
     "Baganator skin",
-    "Window packs",
 }) do
     local row = Find(label)
     if not row then
@@ -75,38 +74,6 @@ for _, label in ipairs({
         check("and back: " .. label, Find(label).get() == true)
     end
 end
-
--- Every pack has a row, and the master switch disables them rather than hiding
--- them: a control that vanishes reads as a bug, one greyed with a reason does not.
-for _, pack in ipairs(ns.PACKS) do
-    local row = Find(pack.label)
-    check("pack row: " .. pack.label, row ~= nil and row.kind == "check")
-end
-
--- One switch per stock window, on by default, greyed with a reason while the
--- stock pack itself is off.
-for _, window in ipairs(ns.STOCK_WINDOWS) do
-    local row = Find(window.label)
-    check("stock window row: " .. window.label, row ~= nil and row.kind == "check")
-end
-local tabardRow = Find("Tabard designer")
-check("a stock window defaults on", tabardRow.get() == true)
-tabardRow.set(false)
-check("switching one off writes through", Find("Tabard designer").get() == false)
-check("and only that one", Find("Barbershop").get() == true)
-tabardRow.set(true)
-check("and back on", Find("Tabard designer").get() == true)
-check("enabled while the stock pack is on", tabardRow.disabled() == nil, tabardRow.disabled())
-Find("Stock Blizzard windows").set(false)
-check("disabled with the stock pack off", tostring(tabardRow.disabled()):find("is off") ~= nil, tabardRow.disabled())
-Find("Stock Blizzard windows").set(true)
-
-local fonts = Find("Fonts across windows")
-check("a pack is enabled while the master switch is on", fonts.disabled() == nil)
-Find("Window packs").set(false)
-check("master off disables a pack row", fonts.disabled() ~= nil, tostring(fonts.disabled()))
-check("and says why", tostring(fonts.disabled()):find("master") ~= nil, fonts.disabled())
-Find("Window packs").set(true)
 
 -- Emoji size falls back to the chat font rather than showing a stale constant.
 local size = Find("Emoji size")
@@ -123,10 +90,6 @@ check("the gear alert row says so", tostring(Find("Missing enchant or gem alert"
 check("status text says so", ns.StatusText():find("not loaded") ~= nil, ns.StatusText())
 ns.S = {}
 
-check("status counts the packs applied", ns.StatusText():find("6 of 6") ~= nil, ns.StatusText())
-Find("Fonts across windows").set(false)
-check("and follows a pack being switched off", ns.StatusText():find("5 of 6") ~= nil, ns.StatusText())
-
 -- Every command is listed WITH what it does. The page used to be a bare
 -- comma-separated list of names, which tells a reader nothing.
 local commands = 0
@@ -141,7 +104,7 @@ for _, page in ipairs(ns.Model.Pages()) do
         end
     end
 end
-check("every slash command this addon owns is listed", commands == 8, commands)
+check("every slash command this addon owns is listed", commands == 6, commands)
 
 out(fails == 0 and "\nall checks passed\n" or ("\n" .. fails .. " failed\n"))
 os.exit(fails == 0 and 0 or 1)

@@ -14,12 +14,10 @@
 
 Core.lua
 Gate.lua
-Chrome.lua
 Emoji.lua
 Baganator.lua
 GearAlert.lua
 Diag.lua
-Packs.lua
 
 UI/Model.lua
 UI/Widgets.lua
