@@ -16,11 +16,6 @@ C_AddOns = {
         return name == "Baganator"
     end,
 }
-DEFAULT_CHAT_FRAME = {
-    GetFont = function()
-        return "Fonts\\ARIALN.TTF", 13, ""
-    end,
-}
 
 assert(loadfile("Core.lua"))("SimpleEllesmereExtras", ns)
 assert(loadfile("Gate.lua"))("SimpleEllesmereExtras", ns)
@@ -59,7 +54,6 @@ check("general is first", pages[1].key == "general", pages[1].key)
 -- Every switch round-trips through the saved table. A row that reads one key
 -- and writes another is the classic options-panel bug.
 for _, label in ipairs({
-    "Emoji in chat",
     "Baganator skin",
 }) do
     local row = Find(label)
@@ -73,14 +67,6 @@ for _, label in ipairs({
         check("and back: " .. label, Find(label).get() == true)
     end
 end
-
--- Emoji size falls back to the chat font rather than showing a stale constant.
-local size = Find("Emoji size")
-check("size row is a slider", size.kind == "slider")
-check("unset size shows the chat font size", size.get() == 13, size.get())
-size.set(20)
-check("setting it pins the value", size.get() == 20, size.get())
-SimpleEllesmereExtrasDB.emojiSize = nil
 
 -- Without EllesmereUI nothing that skins is applied, however its switch reads.
 ns.S = nil
@@ -103,7 +89,7 @@ for _, page in ipairs(ns.Model.Pages()) do
         end
     end
 end
-check("every slash command this addon owns is listed", commands == 6, commands)
+check("every slash command this addon owns is listed", commands == 3, commands)
 
 out(fails == 0 and "\nall checks passed\n" or ("\n" .. fails .. " failed\n"))
 os.exit(fails == 0 and 0 or 1)

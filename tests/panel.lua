@@ -75,20 +75,19 @@ local row
 for _, page in ipairs(ns.Model.Pages()) do
     for _, section in ipairs(page.sections) do
         for _, r in ipairs(section.rows) do
-            if r.label == "Emoji in chat" then
+            if r.label == "Baganator skin" then
                 row = r
             end
         end
     end
 end
 row.set(false)
-check("a switch writes to the saved table", SimpleEllesmereExtrasDB.emoji == false)
+check("a switch writes to the saved table", SimpleEllesmereExtrasDB.baganator == false)
 local redrawn = pcall(ns.Panel.Refresh)
 check("and the panel redraws on top of it", redrawn)
 row.set(true)
 
--- Without EllesmereUI the window still has to build: the chat features work
--- without it, so the options for them must too.
+-- Without EllesmereUI the window still has to build, to say why nothing applies.
 ns.S = nil
 local bare, bareErr = pcall(ns.Panel.Refresh)
 check("it builds with no EllesmereUI at all", bare, bareErr)

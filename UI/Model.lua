@@ -22,10 +22,6 @@ local function Check(label, desc, get, set, disabled)
     return { kind = "check", label = label, desc = desc, get = get, set = set, disabled = disabled }
 end
 
-local function Slider(label, desc, min, max, step, get, set)
-    return { kind = "slider", label = label, desc = desc, min = min, max = max, step = step, get = get, set = set }
-end
-
 local function Text(get, color)
     return { kind = "text", get = get, color = color }
 end
@@ -76,35 +72,7 @@ local function GeneralPage()
                 },
             },
             {
-                title = "Chat",
-                rows = {
-                    Check(
-                        "Emoji in chat",
-                        "Render Unicode emoji, :shortcodes: and ASCII smileys as pictures.",
-                        function()
-                            return db().emoji ~= false
-                        end,
-                        function(value)
-                            db().emoji = value
-                        end
-                    ),
-                    Slider(
-                        "Emoji size",
-                        "Pixels. Left unset it follows your chat font, which is what keeps emoji off the line above.",
-                        8,
-                        32,
-                        1,
-                        function()
-                            return db().emojiSize or ns.ChatFontSize()
-                        end,
-                        function(value)
-                            db().emojiSize = value
-                        end
-                    ),
-                },
-            },
-            {
-                title = "Elsewhere",
+                title = "Skins",
                 rows = {
                     Check("Baganator skin", "Give the bags, bank and guild bank the EllesmereUI look.", function()
                         return db().baganator ~= false
@@ -150,12 +118,6 @@ local function DiagnosticsPage()
                 title = "Commands",
                 rows = {
                     Command("/see", "Open this window."),
-                    Command("/euiemoji", "Toggle emoji rendering in chat."),
-                    Command("/euiemoji size N", "Pin emoji to N pixels, 8 to 32. Unset, they follow your chat font."),
-                    Command(
-                        "/euiemoji list <text>",
-                        "Search the emoji names. There are about 1400, so a term is required."
-                    ),
                     Command("/seediag <Frame>", "Print only the text that is truncated or spilling out of its frame."),
                     Command("/seediag frames", "Count top-level frames by the file and line that created them."),
                 },

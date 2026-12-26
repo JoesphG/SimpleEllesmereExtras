@@ -14,7 +14,6 @@
 
 Core.lua
 Gate.lua
-Emoji.lua
 Baganator.lua
 Diag.lua
 
