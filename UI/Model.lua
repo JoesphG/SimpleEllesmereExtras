@@ -143,29 +143,6 @@ local function GeneralPage()
                     end),
                 },
             },
-            {
-                title = "Raid and party frames",
-                rows = {
-                    Check(
-                        "Crown in the role icon's spot",
-                        "When a frame shows no role icon, the leader crown moves to where the role icon would be.",
-                        function()
-                            return db().leaderCrown == true
-                        end,
-                        function(value)
-                            db().leaderCrown = value
-                            if ns.CrownRefresh then
-                                ns.CrownRefresh()
-                            end
-                        end,
-                        function()
-                            if not ns.CrownRefresh then
-                                return "EllesmereUI Raid Frames is not loaded."
-                            end
-                        end
-                    ),
-                },
-            },
         },
     }
 end

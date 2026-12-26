@@ -77,18 +77,6 @@ for _, label in ipairs({
     end
 end
 
--- The crown switch is opt-in: it changes where EUI puts something.
-local crown = Find("Crown in the role icon's spot")
-check("crown row exists", crown ~= nil)
-check("crown defaults off", crown.get() == false)
-crown.set(true)
-check("crown writes through", Find("Crown in the role icon's spot").get() == true)
-check("crown says why without raid frames", tostring(crown.disabled()):find("not loaded") ~= nil, crown.disabled())
-ns.CrownRefresh = function() end
-check("crown enabled with raid frames", crown.disabled() == nil, crown.disabled())
-SimpleEllesmereExtrasDB.leaderCrown = nil
-ns.CrownRefresh = nil
-
 -- Every pack has a row, and the master switch disables them rather than hiding
 -- them: a control that vanishes reads as a bug, one greyed with a reason does not.
 for _, pack in ipairs(ns.PACKS) do
