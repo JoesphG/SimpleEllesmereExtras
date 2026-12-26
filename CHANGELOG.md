@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.6
+
+- Button labels in skinned windows keep Blizzard's font.
+- Each stock window has its own switch.
+- Removed the leader crown option; the EllesmereUI fork does it.
+- Removed the chat link hover; use EllesmereUI's own (Chat > Extras > Hide Tooltip on Hover, unticked).
+
 ## 1.2.5
 
 - Optional: the leader crown on raid and party frames takes the role icon's spot when a frame has no role icon.

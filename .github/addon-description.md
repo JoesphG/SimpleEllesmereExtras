@@ -19,7 +19,7 @@ this addon's entry in Blizzard's AddOns list.
   for, flattens the Group Finder and PVP category rails toward a flat plate
   with a squared icon, skins the role poll, PVP ready and "Choose your Roles"
   dialogs, skins chat bubbles, and carries your chosen font across 31 windows.
-  Button labels are fitted rather than clipped, so "Start a Group" stays whole.
+  Button labels keep Blizzard's font, so they are never clipped.
   Six switches, so the font walk can go without taking the rails and the chat
   bubbles with it, and none of it touches a window EllesmereUI already skins
   itself.
